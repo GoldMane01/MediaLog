@@ -1,19 +1,117 @@
-from PySide6 import QtWidgets, QtCore, QtGui
+from PySide6 import QtWidgets, QtCore, QtGui, QtQuick
 from pathlib import Path
 
 class MoviesView(QtWidgets.QWidget):
     def __init__(self):
         super().__init__()
 
+        self.modes = ["titles", "icons"]
+        self.mode = self.modes[1]
+
+        self.setWindowTitle("Películas")
+
+        self.create_main_layout()
+        self.create_poster_layout()
+        self.create_title_layout()
+        self.create_scroll_areas()
+
+        self.stack.addWidget(self.posters_scroll)
+        self.stack.addWidget(self.titles_scroll)
+        self.stack.setCurrentWidget(self.posters_scroll)
+
+
+    def create_main_layout(self):
+        main_layout = QtWidgets.QGridLayout(self)
+
         self.button_back = QtWidgets.QPushButton("Volver")
-        self.button_godzilla = QtWidgets.QPushButton("Godzilla")
+        main_layout.addWidget(self.button_back, 0, 0)
 
-        title = QtWidgets.QLabel("Biblioteca de películas")
+        self.button_mode = QtWidgets.QPushButton("Vista")
+        self.button_mode.clicked.connect(self.set_view)
+        main_layout.addWidget(self.button_mode, 0, 1)
 
-        layout = QtWidgets.QVBoxLayout(self)
-        layout.addWidget(self.button_back)
-        layout.addWidget(self.button_godzilla)
-        layout.addWidget(title)
+        self.stack = QtWidgets.QStackedWidget()
+        main_layout.addWidget(self.stack, 1, 0, 1, 2)
+
+
+    def create_scroll_areas(self):
+        self.posters_scroll = QtWidgets.QScrollArea()
+        self.posters_scroll.setWidgetResizable(True)
+        self.posters_scroll.setWidget(self.posters_widget)
+
+        self.titles_scroll = QtWidgets.QScrollArea()
+        self.titles_scroll.setWidgetResizable(True)
+        self.titles_scroll.setWidget(self.titles_widget)
+
+
+    def create_title_layout(self):
+        self.titles_widget = QtWidgets.QWidget()
+        self.titles_layout = QtWidgets.QVBoxLayout(self.titles_widget)
+
+        self.title_buttons = []
+
+        for i in range(40):
+            title_button = QtWidgets.QPushButton("Godzilla")
+
+            title_button.clicked.connect(
+                lambda checked=False, i=i: print(f"Has pulsado la peli {i}")
+            )
+
+            self.title_buttons.append(title_button)
+            self.titles_layout.addWidget(title_button)
+
+
+    def create_poster_layout(self):
+        self.posters_widget = QtWidgets.QWidget()
+        self.poster_layout = QtWidgets.QGridLayout(self.posters_widget)
+
+        project_dir = Path(__file__).resolve().parents[2]
+        poster_path = project_dir / "tests" / "godzilla.jpeg"
+
+        self.poster_buttons = []
+
+        for i in range(20):
+            poster_button = QtWidgets.QPushButton()
+            poster_button.setIcon(QtGui.QIcon(str(poster_path)))
+            poster_button.setIconSize(QtCore.QSize(150, 225))
+            poster_button.setFixedSize(160, 235)
+
+            poster_button.clicked.connect(
+                lambda checked=False, i=i: print(f"Has pulsado la película {i}")
+            )
+
+            self.poster_buttons.append(poster_button)
+            self.poster_layout.addWidget(poster_button)
+
+
+    def update_posters_layout(self):
+        if self.mode == self.modes[1]:
+            available_width = self.posters_scroll.viewport().width()
+            poster_width = 160
+
+            columns = max(1, available_width // poster_width)
+
+            for i, button in enumerate(self.poster_buttons):
+                row = i // columns
+                column = i % columns
+
+                self.poster_layout.addWidget(button, row, column)
+
+
+    def resizeEvent(self, event):
+        if self.mode == self.modes[1]:
+            super().resizeEvent(event)
+            self.update_posters_layout()
+
+    def set_view(self):
+        if self.mode == self.modes[0]:
+            self.mode = self.modes[1]
+            self.stack.setCurrentWidget(self.posters_scroll)
+            self.update_posters_layout()
+
+        else:
+            self.mode = self.modes[0]
+            self.stack.setCurrentWidget(self.titles_scroll)
 
 
 class MovieDetailView(QtWidgets.QWidget):

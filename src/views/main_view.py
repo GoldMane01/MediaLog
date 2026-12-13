@@ -31,7 +31,3 @@ class MainView(QtWidgets.QWidget):
         self.movie_detail_view.button_back.clicked.connect(
             lambda: self.stack.setCurrentWidget(self.movies_view)
         )
-
-        self.movies_view.button_godzilla.clicked.connect(
-            lambda: self.stack.setCurrentWidget(self.movie_detail_view)
-        )
